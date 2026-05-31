@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тренажер ВПР по истории</title>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; background: #f0f2f5; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .box { background: white; padding: 20px; border-radius: 8px; max-width: 700px; width: 100%; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .score-board { display: flex; justify-content: space-between; margin-bottom: 15px; font-size: 16px; font-weight: bold; color: #475569; }
+        .q-text { font-size: 18px; font-weight: bold; margin-bottom: 15px; padding: 10px; background: #eef2ff; border-left: 4px solid #4f46e5; }
+        
+        /* Жёстко фиксируем контейнер, чтобы он держал размеры карты */
+        .map-container { 
+            position: relative; 
+            width: 100%; 
+            margin-bottom: 15px; 
+            border: 2px solid #cbd5e1; 
+            border-radius: 4px; 
+            overflow: hidden; 
+        }
+        svg { width: 100%; display: block; }
+        
+        /* Желтая подсветка при наведении мыши */
+        .user-sector:hover { 
+            fill: rgba(234, 179, 8, 0.3) !important; 
+            stroke: #d97706 !important;
+            stroke-width: 0.6px !important;
+        }
+        /* Состояния синего выбора, зеленого ответа и красной ошибки */
+        .user-sector.active { fill: rgba(59, 130, 246, 0.5) !important; stroke: #2563eb !important; stroke-width: 1px !important; }
+        .user-sector.ok { fill: rgba(22, 163, 74, 0.6) !important; stroke: #16a34a !important; stroke-width: 1px !important; }
+        .user-sector.bad { fill: rgba(220, 38, 38, 0.6) !important; stroke: #dc2626 !important; stroke-width: 1px !important; }
+
+        .controls { text-align: center; margin-top: 15px; }
+        button { padding: 10px 20px; font-size: 16px; font-weight: bold; border: none; border-radius: 4px; cursor: pointer; margin-right: 10px; }
+        .btn-blue { background: #4f46e5; color: white; }
+        .btn-blue:disabled { background: #cbd5e1; cursor: not-allowed; }
+        .btn-grey { background: #e2e8f0; color: #334155; }
+    </style>
+</head>
+<body>
+<div class="box">
+    <h2>Тренажер ВПР: История </h2>
+    
+    <div class="score-board">
+        <span id="q-counter">Вопрос 1 из X</span>
+        <span>Верно: <b style="color: #16a34a;" id="score-ok">0</b> | Ошибок: <b style="color: #dc2626;" id="score-bad">0</b></span>
+    </div>
+    
+    <div class="q-text" id="q-field">Загрузка задания...</div>
+
+    <div class="map-container">
+        <svg viewBox="0 0 100 60" id="map-svg">
+            <image href="vpr-map.jpg" width="100" height="60" x="0" y="0" />
+            <g id="sectors-group">
+                <!-- Сектора с жёстко вшитыми атрибутами прозрачности — теперь размеры карты никогда не съедут -->
+                <polygon id="sector_1" points="21.8,3.9 24.2,6.4 27.8,9.3 24.6,11.3 21.1,13.7 16.6,17.4 15.2,18.7 8.9,13.0 9.1,8.6 16.3,6.0" fill="rgba(255,255,255,0.01)" stroke="rgba(0,0,0,0)" stroke-width="0.4" class="user-sector"></polygon>
+                <polygon id="sector_2" points="27.8,9.3 34.6,13.2 24.8,25.4 15.3,18.7" fill="rgba(255,255,255,0.01)" stroke="rgba(0,0,0,0)" stroke-width="0.4" class="user-sector"></polygon>
+                <polygon id="sector_3" points="34.6,13.2 38.2,15.1 41.6,15.9 35.2,29.9 24.8,25.4 29.6,19.2" fill="rgba(255,255,255,0.01)" stroke="rgba(0,0,0,0)" stroke-width="0.4" class="user-sector"></polygon>
+                <polygon id="sector_4" points="41.9,15.9 44.5,16.8 47.8,17.5 49.2,17.8 45.9,32.9 39.8,31.5 35.2,29.9 38.3,22.7" fill="rgba(255,255,255,0.01)" stroke="rgba(0,0,0,0)" stroke-width="0.4" class="user-sector"></polygon>
+                <polygon id="sector_5" points="49.1,17.5 52.8,18.1 56.5,18.1 56.3,29.7 56.5,33.5 51.8,33.5 47.2,32.9 45.8,32.8" fill="rgba(255,255,255,0.01)" stroke="rgba(0,0,0,0)" stroke-width="0.4" class="user-sector"></polygon>
+                <polygon id="sector_6" points="56.3,18.1 59.6,18.1 63.3,17.7 63.8,17.2 64.9,22.5 66.9,32.4 61.9,33.2 56.5,33.4" fill="rgba(255,255,255,0.01)" stroke="rgba(0,0,0,0)" stroke-width="0.4" class="user-sector"></polygon>
+                <polygon id="sector_7" points="63.9,17.5 67.5,16.9 70.8,15.9 73.5,21.1 76.9,28.8 77.5,29.9 73.2,31.2 69.5,32.1 67.2,32.5 66.6,30.7" fill="rgba(255,255,255,0.01)" stroke="rgba(0,0,0,0)" stroke-width="0.4" class="user-sector"></polygon>
+                <polygon id="sector_8" points="70.9,16.2 74.1,14.9 76.3,13.8 77.5,13.2 81.2,17.7 83.6,20.9 86.9,25.8 83.5,27.5 79.9,28.9 78.5,29.5 77.3,30.1 74.6,23.5" fill="rgba(255,255,255,0.01)" stroke="rgba(0,0,0,0)" stroke-width="0.4" class="user-sector"></polygon>
+                <polygon id="sector_9" points="8.9,12.9 15.2,18.7 12.2,21.7 9.2,24.9" fill="rgba(255,255,255,0.01)" stroke="rgba(0,0,0,0)" stroke-width="0.4" class="user-sector"></polygon>
+                <polygon id="sector_10" points="15.3,18.7 18.6,21.4 21.8,23.5 24.8,25.1 20.9,31.2 17.2,38.2 12.5,35.1 9.1,32.9 8.9,27.7 8.9,24.9" fill="rgba(255,255,255,0.01)" stroke="rgba(0,0,0,0)" stroke-width="0.4" class="user-sector"></polygon>
+                <polygon id="sector_11" points="24.8,25.4 28.9,27.4 31.8,28.8 35.2,29.8 32.8,36.4 29.9,43.7 23.8,41.8 18.1,38.7 17.2,38.1 20.5,32.4" fill="rgba(255,255,255,0.01)" stroke="rgba(0,0,0,0)" stroke-width="0.4" class="user-sector"></polygon>
+                <polygon id="sector_12" points="35.2,30.1 31.6,38.6 29.7,44.0 36.4,45.9 43.0,47.2 44.4,40.2 45.8,32.9 45.6,32.6" fill="rgba(255,255,255,0.01)" stroke="rgba(0,0,0,0)" stroke-width="0.4" class="user-sector"></polygon>
+                <polygon id="sector_13" points="45.8,32.8 50.8,33.5 54.2,33.7 56.6,33.5 56.6,37.0 56.5,43.2 56.6,48.4 50.6,48.0 44.9,47.5 43.0,47.2 44.4,39.1 45.3,34.7" fill="rgba(255,255,255,0.01)" stroke="rgba(0,0,0,0)" stroke-width="0.4" class="user-sector"></polygon>
+                <polygon id="sector_14" points="67.1,32.5 62.1,33.2 56.7,33.5 56.6,41.9 56.7,48.2 63.3,47.9 69.3,47.2 70.1,47.1 68.4,38.9" fill="rgba(255,255,255,0.01)" stroke="rgba(0,0,0,0)" stroke-width="0.4" class="user-sector"></polygon>
+                <polygon id="sector_15" points="67.1,32.4 68.4,38.7 70.1,47.0 75.7,46.1 78.9,45.1 82.9,43.9 80.4,37.4 78.3,32.0 77.6,29.9 72.7,31.4" fill="rgba(255,255,255,0.01)" stroke="rgba(0,0,0,0)" stroke-width="0.4" class="user-sector"></polygon>
+                <polygon id="sector_16" points="77.4,29.9 82.7,27.9 86.0,26.3 87.3,25.7 90.1,30.1 90.3,40.7 87.7,42.0 84.7,43.1 83.0,43.9 79.7,35.9" fill="rgba(255,255,255,0.01)" stroke="rgba(0,0,0,0)" stroke-width="0.4" class="user-sector"></polygon>
+                <polygon id="sector_17" points="9.1,33.0 14.6,36.6 17.3,38.1 10.1,51.1 9.1,50.4" fill="rgba(255,255,255,0.01)" stroke="rgba(0,0,0,0)" stroke-width="0.4" class="user-sector"></polygon>
+                <polygon id="sector_18" points="17.3,38.2 10.1,51.2 13.9,53.2 18.6,55.5 24.1,57.7 25.0,57.9 27.7,49.7 29.9,44.1 24.1,41.8" fill="rgba(255,255,255,0.01)" stroke="rgba(0,0,0,0)" stroke-width="0.4" class="user-sector"></polygon>
+                <polygon id="sector_19" points="29.7,44.0 27.3,51.3 25.0,57.7 26.6,58.4 27.9,58.7 41.3,58.7 42.0,53.6 43.0,47.4 36.0,46.0" fill="rgba(255,255,255,0.01)" stroke="rgba(0,0,0,0)" stroke-width="0.4" class="user-sector"></polygon>
+                <polygon id="sector_20" points="43.0,47.2 42.1,52.9 41.3,58.7 56.6,58.8 56.6,51.9 56.7,48.4 56.4,48.2 50.4,48.2" fill="rgba(255,255,255,0.01)" stroke="rgba(0,0,0,0)" stroke-width="0.4" class="user-sector"></polygon>
+                <polygon id="sector_21" points="56.6,48.2 56.6,53.1 56.6,58.7 72.1,58.8 70.9,51.8 70.0,47.1 63.7,47.9" fill="rgba(255,255,255,0.01)" stroke="rgba(0,0,0,0)" stroke-width="0.4" class="user-sector"></polygon>
+                <polygon id="sector_22" points="70.0,47.1 71.1,52.5 72.0,58.8 79.6,58.8 83.6,58.8 87.6,57.3 85.1,49.8 83.0,43.8 76.9,45.6" fill="rgba(255,255,255,0.01)" stroke="rgba(0,0,0,0)" stroke-width="0.4" class="user-sector"></polygon>
+                <polygon id="sector_23" points="83.0,43.9 87.0,42.3 90.3,40.9 90.4,56.3 88.3,57.3 87.7,57.6 85.4,50.6" fill="rgba(255,255,255,0.01)" stroke="rgba(0,0,0,0)" stroke-width="0.4" class="user-sector"></polygon>
+            </g>
+        </svg>
+    </div>
+
+    <div class="controls">
+        <button class="btn-blue" id="chk-btn" onclick="checkAnswer()" disabled>Проверить ответ</button>
+        <button class="btn-grey" id="nxt-btn" onclick="nextQuestion()" style="display: none;">Следующий вопрос ➡️</button>
+    </div>
+</div>
+<script>
+    // =========================================================================
+    // ПОЛНАЯ БАЗА ИСТОРИЧЕСКИХ ВОПРОСОВ (ВСЕ 20 ЗАДАНИЙ СОХРАНЕНЫ И ИСПРАВЛЕНЫ)
+    // =========================================================================
+    const allQuestions = [
+        { text: "В каком секторе жили кельтские племена?", correctIds: ["sector_1", "sector_2"] },
+        { text: "В каком секторе находится город Рим?", correctIds: ["sector_2"] },
+        { text: "В каком секторе находится город Афины?", correctIds: ["sector_11"] },
+        { text: "В каком секторе находилась Древняя Индия?", correctIds: ["sector_13", "sector_14", "sector_20", "sector_21" ] },
+        { text: "В каком секторе находилась страна, которой правил царь Ашока?", correctIds: ["sector_13", "sector_14", "sector_20"] },
+        { text: "В каком секторе располагался город Карфаген?", correctIds: ["sector_10"] },
+        { text: "В каком секторе располагалась страна Македония?", correctIds: ["sector_3"] },
+        { text: "В каком секторе находилась столица государства, в котором изобрели бумагу?", correctIds: ["sector_15"] },
+        { text: "В каком секторе находилась столица государства, в котором изобрели порох?", correctIds: ["sector_15"] },
+        { text: "В каком секторе находилась столица государства, в котором изобрели компас?", correctIds: ["sector_15"] },
+        { text: "В каком секторе находилась страна, в которой придумали шахматы?", correctIds: ["ssector_13", "sector_14", "sector_20", "sector_21"] },
+        { text: "В каком секторе находился Древний Египет?", correctIds: ["sector_11", "sector_18"] },
+        { text: "В каком секторе находилась Финикия?", correctIds: ["sector_11"] },
+        { text: "В каком секторе находится территория Палестины?", correctIds: ["sector_11"] },
+        { text: "В каком секторе находится город Спарта?", correctIds: ["sector_11"] },
+        { text: "В каком секторе находился город Вавилон?", correctIds: ["sector_12"] },
+        { text: "В каком секторе находилась столица Персии?", correctIds: ["sector_12"] },
+        { text: "В каком секторе находилась библиотека Ашшурбанапала?", correctIds: ["sector_12"] },
+        { text: "В каком секторе находилась страна царя Хаммурапи?", correctIds: ["sector_12"] },
+        { text: "В каком секторе находился город Мохенджо-Даро?", correctIds: ["sector_13"] }
+    ];
+
+    const QUESTIONS_LIMIT = 10; // Выводим ровно 10 случайных вопросов
+
+    let questions = [];
+    let qIndex = 0;
+    let userClicks = new Set();
+    let isChecked = false;
+    let score = { correct: 0, wrong: 0 };
+
+    function start() {
+        qIndex = 0;
+        score = { correct: 0, wrong: 0 };
+        document.getElementById('score-ok').innerText = "0";
+        document.getElementById('score-bad').innerText = "0";
+        
+        // Перемешиваем вопросы случайным образом
+        let shuffled = [...allQuestions];
+        for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        
+        questions = shuffled.slice(0, Math.min(QUESTIONS_LIMIT, shuffled.length));
+        
+        bindClicks();
+        showQuestion();
+    }
+
+    function bindClicks() {
+        document.querySelectorAll('#sectors-group polygon').forEach(poly => {
+            const newPoly = poly.cloneNode(true);
+            poly.parentNode.replaceChild(newPoly, poly);
+
+            newPoly.addEventListener('click', (e) => {
+                if (isChecked) return;
+                e.stopPropagation();
+                
+                const id = newPoly.getAttribute('id');
+                if (userClicks.has(id)) {
+                    userClicks.delete(id);
+                    newPoly.setAttribute('class', 'user-sector'); 
+                } else {
+                    userClicks.add(id);
+                    newPoly.setAttribute('class', 'user-sector active'); 
+                }
+                document.getElementById('chk-btn').disabled = userClicks.size === 0;
+            });
+        });
+    }
+
+    function showQuestion() {
+        isChecked = false;
+        userClicks.clear();
+        document.getElementById('chk-btn').disabled = true;
+        document.getElementById('chk-btn').style.display = 'inline-block';
+        document.getElementById('nxt-btn').style.display = 'none';
+        
+        document.querySelectorAll('#sectors-group polygon').forEach(p => {
+            p.setAttribute('class', 'user-sector');
+        });
+        
+        document.getElementById('q-counter').innerText = `Вопрос ${qIndex + 1} из ${questions.length}`;
+        document.getElementById('q-field').innerText = questions[qIndex].text;
+    }
+
+       function checkAnswer() {
+        isChecked = true;
+        let currentQ = questions[qIndex];
+        
+        let hasCorrect = false; // Флаг: выбрал ли ученик хотя бы один правильный сектор
+        let hasWrong = false;   // Флаг: выбрал ли ученик хотя бы один ошибочный сектор
+
+        // 1. Проверяем каждый выбранный учеником сектор на правильность
+        userClicks.forEach(id => {
+            if (currentQ.correctIds.includes(id)) {
+                hasCorrect = true; // Нашли правильный клик
+            } else {
+                hasWrong = true;   // Нашли ошибочный клик!
+            }
+        });
+
+        // Строгое условие: ответ ВЕРЕН только если есть правильный выбор И вообще нет ошибок
+        let isUserPerfect = hasCorrect && !hasWrong;
+
+        // 2. Красим карту для наглядного разбора ошибок учеником
+        document.querySelectorAll('#sectors-group polygon').forEach(p => {
+            const id = p.getAttribute('id');
+            const isCorrectSector = currentQ.correctIds.includes(id);
+            const isChosenByStudent = userClicks.has(id);
+
+            if (isChosenByStudent && isCorrectSector) p.setAttribute('class', 'user-sector ok'); // Зеленый
+            if (isChosenByStudent && !isCorrectSector) p.setAttribute('class', 'user-sector bad'); // Красный
+            if (!isChosenByStudent && isCorrectSector) p.setAttribute('class', 'user-sector active'); // Подсказка (Синий контур)
+        });
+
+        // 3. Начисляем баллы на табло
+        if (isUserPerfect) {
+            score.correct++;
+            document.getElementById('score-ok').innerText = score.correct;
+        } else {
+            score.wrong++;
+            document.getElementById('score-bad').innerText = score.wrong;
+        }
+        
+        document.getElementById('chk-btn').style.display = 'none';
+        document.getElementById('nxt-btn').style.display = 'inline-block';
+    }
+
+
+    function nextQuestion() {
+        qIndex++;
+        if (qIndex < questions.length) {
+            showQuestion();
+        } else {
+            const percent = (score.correct / questions.length) * 100;
+            let mark = 2;
+            if (percent >= 85) mark = 5;
+            else if (percent >= 65) mark = 4;
+            else if (percent >= 45) mark = 3;
+
+            alert(`Тестирование завершено!\n\nПравильных ответов: ${score.correct} из ${questions.length}\nВаша оценка: ${mark}`);
+            start(); 
+        }
+    }
+
+    start();
+</script>
+</body>
+</html>
